@@ -1,71 +1,104 @@
 from fastapi import FastAPI
+from pydantic import BaseModel
+from typing import List
+
 
 app = FastAPI()
 
+class Driver (BaseModel):
+    name :str
+    number: int
+    nationality: str
+
+class Team (BaseModel):
+    name: str
+    drivers: List[Driver]
+
+
 data = {
     'teams': [
-        'Paris SG',
-        'Olympique Lyonnais',
-        'Olympique Marseille',
-        'AS Monaco',
-        'RC Lens',
-        'Lille Olympique SC',
-        'RC Strasbourg']
+        Team(name='McLaren', drivers=[
+            Driver(name='Oscar Piastri', number=81, nationality='Australian'),
+            Driver(name='Lando Norris', number=4, nationality='British')
+        ]),
+        Team(name='Ferrari', drivers=[
+            Driver(name='Charles Leclerc', number=16, nationality='Monacan'),
+            Driver(name='Lewis Hamilton', number=44, nationality='British')
+        ]),
+        Team(name='Mercedes', drivers=[
+            Driver(name='George Russell', number=16, nationality='British'),
+            Driver(name='Kimi Antonelli', number=44, nationality='Italian')
+        ])
+    ]
 }
+
 
 @app.get("/teams")
 def get_teams():
-    # renvoyer nos données et 200 code OK
     return data["teams"]
+
 
 @app.get("/teams/{idx}")
 def get_team(idx: int):
-    # si la team est présente, supprimez-la
     if (idx <= (len(data['teams']) - 1)):
-
-        # envoyer nos données et 200 code OK
         return data['teams'][idx]
-    
-    # si la team n'est pas présente, renvoyez simplement la réponse
     else:
         return {'message': "Team does not exist"}
-    
+
+
+@app.get("/teams/{team_idx}/drivers/{driver_idx}")
+def get_driver(team_idx: int, driver_idx: int):
+    if (team_idx <= (len(data['teams']) - 1)):
+        team = data['teams'][team_idx]
+        if driver_idx <= (len(team.drivers) - 1):
+            return team.drivers[driver_idx]
+        else:
+            return {'message': "Driver does not exist"}
+    else:
+        return {'message': "Team does not exist"}
+
+
 @app.post("/teams")
 def post_team(team: str):
-    # si le team est déjà présent, nous ne l'ajoutons pas aux données
     if team in data['teams']:
-        # donc retourner simplement la réponse avec un message disant qu'il existe déjà
         return {'message': "Team already exists"}
-    
-    # par contre si la team n'est pas présente, nous ajoutons la team aux données
     else:
         data['teams'].append(team)
-
-        # réponse de retour
         return {'message': "Team added"}
+
+
+@app.post("/teams/{team_idx}/drivers")
+def post_driver(team_idx: int, driver: Driver):
+    if team_idx >= len(data['teams']):
+        return {'message': 'Team does not exist'}  
+    data['teams'][team_idx].drivers.append(driver)
+    return {'message': 'Driver added'}
+
 
 @app.delete("/teams/{idx}")
 def delete_team(idx: int):
-    # si la team est présente, supprimez-la
     if (idx <= (len(data['teams']) - 1)):
         data['teams'].pop(idx)
-
-        # réponse de retour confirmant la suppression
         return {'message':'Team deleted'}
-    
-    # si la team n'est pas présente, renvoyez simplement la réponse
     else:
         return {'message': "Team does not exist"}
 
+
+@app.delete("/teams/{team_idx}/drivers/{driver_idx}")
+def delete_driver(team_idx: int, driver_idx: int):
+    if team_idx >= len(data['teams']):
+        return {'message': 'Team does not exist'}
+    team = data['teams'][team_idx]
+    if driver_idx >= len(team.drivers):
+        return {'message': 'Driver does not exist'}
+    team.drivers.pop(driver_idx)
+    return {'message': 'Driver deleted'}
+
+
 @app.put("/teams/{idx}")
 def update_team(idx: int, team: str):
-    # si la team est présente, modifiez-la
     if (idx <= (len(data['teams']) - 1)):
         data['teams'][idx] = team
-
-        # réponse de retour confirmant la suppression
-        return {'message':'Team updated'}
-    
-    # si la team n'est pas présente, renvoyez simplement la réponse
+        return {'message':'Team updated'}    
     else:
         return {'message': "Team does not exist"}
